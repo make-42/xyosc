@@ -47,15 +47,23 @@ type ShaderRenderStep struct {
 var ShaderRenderList = []ShaderRenderStep{}
 var ModeLastShaderRenderListGenerated = -1
 var PresetLastShaderRenderListGenerated = -1
-var SelectedPreset = [6]int{0, 0, 0, 0, 0, 0}
+var SelectedPreset [config.ModeCount]int
 
 func GenShaderRenderList() {
-	if config.Config.App.DefaultMode != ModeLastShaderRenderListGenerated || SelectedPreset[config.Config.App.DefaultMode] != PresetLastShaderRenderListGenerated {
-		ModeLastShaderRenderListGenerated = config.Config.App.DefaultMode
-		PresetLastShaderRenderListGenerated = SelectedPreset[config.Config.App.DefaultMode]
+	mode := config.Config.App.DefaultMode
+	if mode != ModeLastShaderRenderListGenerated || SelectedPreset[mode] != PresetLastShaderRenderListGenerated {
+		ModeLastShaderRenderListGenerated = mode
 		ShaderRenderList = []ShaderRenderStep{}
-		SelectedPreset[config.Config.App.DefaultMode] = SelectedPreset[config.Config.App.DefaultMode] % len(config.Config.Shaders.ModePresetsList[config.Config.App.DefaultMode])
-		for _, shader := range config.Config.Shaders.Presets[config.Config.Shaders.ModePresetsList[config.Config.App.DefaultMode][SelectedPreset[config.Config.App.DefaultMode]]] {
+		presetsList := config.Config.Shaders.ModePresetsList
+		if len(presetsList) == 0 {
+			PresetLastShaderRenderListGenerated = SelectedPreset[mode]
+			return
+		}
+		// Config files written before a mode was added have no entry for it.
+		modePresets := presetsList[min(mode, len(presetsList)-1)]
+		SelectedPreset[mode] = SelectedPreset[mode] % len(modePresets)
+		PresetLastShaderRenderListGenerated = SelectedPreset[mode]
+		for _, shader := range config.Config.Shaders.Presets[modePresets[SelectedPreset[mode]]] {
 			ShaderRenderList = append(ShaderRenderList, ShaderRenderStep{
 				Shader:    Shaders[shader.Name],
 				Arguments: shader.Arguments,

@@ -25,6 +25,7 @@ import (
 	"xyosc/audio"
 	"xyosc/bars"
 	"xyosc/beatdetect"
+	"xyosc/chladni"
 	"xyosc/config"
 	"xyosc/fastsqrt"
 	"xyosc/filter"
@@ -115,7 +116,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if slices.Contains(pressedKeys, ebiten.KeyF) {
 		if !StillSamePressFromModeToggleKey {
 			StillSamePressFromModeToggleKey = true
-			config.Config.App.DefaultMode = (config.Config.App.DefaultMode + 1) % 6
+			config.Config.App.DefaultMode = (config.Config.App.DefaultMode + 1) % config.ModeCount
 		}
 	} else {
 		StillSamePressFromModeToggleKey = false
@@ -625,6 +626,25 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		}
 
+	} else if config.Config.App.DefaultMode == config.ChladniMode {
+		for i := uint32(0); i < numSamples; i++ {
+			AX = audio.SampleRingBufferUnsafe[(posStartRead+i*2)%config.Config.Buffers.RingBufferSize]
+			AY = audio.SampleRingBufferUnsafe[(posStartRead+i*2+1)%config.Config.Buffers.RingBufferSize]
+			if *mixChannels {
+				complexFFTBuffer[i] = complex((float64(AY)+float64(AX))/2, 0.0)
+			} else {
+				if *useRightChannel {
+					complexFFTBuffer[i] = complex(float64(AY), 0.0)
+				} else {
+					complexFFTBuffer[i] = complex(float64(AX), 0.0)
+				}
+			}
+		}
+		if config.FiltersApplied {
+			chladni.CalcAndDraw(screen, &complexFFTBuffer, lowCutOffFrac, highCutOffFrac, deltaTime)
+		} else {
+			chladni.CalcAndDraw(screen, &complexFFTBuffer, 0.0, 1.0, deltaTime)
+		}
 	}
 
 	if config.Config.BeatDetection.Enable || *beatDetectOverride {

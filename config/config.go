@@ -22,6 +22,8 @@ const (
 	VUMode
 	BarsAndWaterfallMode
 	WaterfallMode
+	ChladniMode
+	ModeCount // number of display modes, keep last
 )
 
 type SplashConfig struct {
@@ -33,7 +35,7 @@ type SplashConfig struct {
 type AppConfig struct {
 	TargetFPS   int32
 	FPSCounter  bool
-	DefaultMode int // 0 = XY, 1 = SingleChannel, 2 = Bars
+	DefaultMode int // 0 = XY, 1 = SingleChannel, 2 = Bars, 3 = VU, 4 = Bars+Waterfall, 5 = Waterfall, 6 = Chladni
 	Splash      SplashConfig
 }
 
@@ -330,6 +332,30 @@ type WaterfallConfig struct {
 	InterpolatePeakVal InterpolationConfig
 }
 
+type ChladniConfig struct {
+	Shape            string  // "square" or "circle"
+	Symmetric        bool    // square plates only: add the two mode terms instead of subtracting them
+	BaseFrequency    float64 // Hz, mode (m, n) of a square plate resonates at BaseFrequency*(m*m+n*n)
+	MaxModeNumber    int     // highest m and n, at most 32
+	ModeCount        int     // number of spectral peaks exciting the plate at once
+	ModeResponse     float64 // how fast the figure follows the music, s^-1 (0 = instantly)
+	SilenceThreshold float64 // peak amplitude (full scale = 1) below which the sand rests
+
+	GrainCount  int
+	GrainSize   float64 // px
+	SettleSpeed float64 // drift towards nodal lines, plate widths per second
+	Jitter      float64 // random shaking
+	// fraction of the grains dropped back at random places per second
+	ResprinkleRate float64
+
+	Padding          float64 // px between the plate and the window edge
+	ShowOutline      bool
+	OutlineThickness float32
+	ShowFrequency    bool
+	TextSize         float64
+	TextOpacity      uint8
+}
+
 type ConfigS struct {
 	App            AppConfig
 	Window         WindowConfig
@@ -347,6 +373,7 @@ type ConfigS struct {
 	Bars             BarsConfig
 	VU               VUConfig
 	Waterfall        WaterfallConfig
+	Chladni          ChladniConfig
 
 	BeatDetection BeatDetectConfig
 
@@ -652,6 +679,26 @@ var DefaultConfig = ConfigS{
 			Drag:   10,
 		},
 	},
+	Chladni: ChladniConfig{
+		Shape:            "square",
+		Symmetric:        false,
+		BaseFrequency:    40,
+		MaxModeNumber:    12,
+		ModeCount:        2,
+		ModeResponse:     6,
+		SilenceThreshold: 0.002,
+		GrainCount:       8000,
+		GrainSize:        2,
+		SettleSpeed:      0.5,
+		Jitter:           0.08,
+		ResprinkleRate:   0.2,
+		Padding:          48,
+		ShowOutline:      true,
+		OutlineThickness: 2,
+		ShowFrequency:    true,
+		TextSize:         16,
+		TextOpacity:      255,
+	},
 	BeatDetection: BeatDetectConfig{
 		Enable:              true,
 		ShowBPM:             true,
@@ -683,7 +730,7 @@ var DefaultConfig = ConfigS{
 	Shaders: ShaderConfig{
 		Enable: true,
 		ModePresetsList: [][]int{
-			{2, 4, 5, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0},
+			{2, 4, 5, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0},
 		},
 		Presets: [][]Shader{
 			{

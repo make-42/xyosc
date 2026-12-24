@@ -67,6 +67,7 @@ You should also always set read buffers smaller than the ring buffer by a few fr
 
 # Features
  - XY mode, single channel mode (L/R/Mix modes), bars - can be toggled with the `F` key
+ - Chladni plate mode (`-mode=6`): sand settles on the nodal lines of a vibrating square or circular plate, tuned with the `chladni` section of the config
  - particles
  - MPRIS support
  - frequency separation
@@ -362,6 +363,25 @@ waterfall:
     direct: 1
     accel: 2
     drag: 10
+chladni:
+  shape: square # or circle
+  symmetric: false
+  basefrequency: 40
+  maxmodenumber: 12
+  modecount: 2
+  moderesponse: 6
+  silencethreshold: 0.002
+  graincount: 8000
+  grainsize: 2
+  settlespeed: 0.5
+  jitter: 0.08
+  resprinklerate: 0.2
+  padding: 48
+  showoutline: true
+  outlinethickness: 2
+  showfrequency: true
+  textsize: 16
+  textopacity: 255
 beatdetection:
   enable: true
   showbpm: true
