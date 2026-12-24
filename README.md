@@ -140,7 +140,7 @@ line:
   invsqrtopacitycontrol:
     enable: true
     linsens: 2
-		lincutofffrac: 0.02
+    lincutofffrac: 0.02
     uselogdecrement: true
     logbase: 10
     logoffset: 1
