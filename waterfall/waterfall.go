@@ -34,15 +34,38 @@ func Init(width, height int) {
 	CursorPosLastDraw = 0
 }
 
-func colorMap(val float64) color.Color {
+const gradientSize = 1024
+
+var (
+	gradient     [gradientSize]color.RGBA
+	gradientFrom color.RGBA
+	gradientTo   color.RGBA
+)
+
+// colorMap looks the value up in a precomputed gradient, since interpolating in
+// OKLCH for every pixel is expensive.
+func colorMap(val float64) color.RGBA {
 	if InterpolatedPeakVal <= 0 {
 		return color.RGBA{0, 0, 0, 0}
 	}
-	t := float32(math.Min(val/InterpolatedPeakVal, 1.))
+	t := math.Min(val/InterpolatedPeakVal, 1.)
+	if !(t >= 0) { // also catches NaN
+		t = 0
+	}
 
 	c1 := color.RGBA{config.ThirdColor.R, config.ThirdColor.G, config.ThirdColor.B, 0}
 	c2 := color.RGBA{config.FirstColor.R, config.FirstColor.G, config.FirstColor.B, 255}
+	// The colors can change at runtime, so rebuild the gradient when they do.
+	if c1 != gradientFrom || c2 != gradientTo {
+		gradientFrom, gradientTo = c1, c2
+		for i := range gradient {
+			gradient[i] = mixColors(c1, c2, float32(i)/(gradientSize-1))
+		}
+	}
+	return gradient[int(t*(gradientSize-1)+0.5)]
+}
 
+func mixColors(c1, c2 color.RGBA, t float32) color.RGBA {
 	c := colorspace.LerpOKLCH(c1, c2, t)
 	r16, g16, b16, _ := c.RGBA()
 	r8 := uint8(r16 >> 8)

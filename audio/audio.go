@@ -1,10 +1,9 @@
 package audio
 
 import (
-	"bytes"
-	"encoding/binary"
 	"fmt"
 	"os"
+	"unsafe"
 
 	"github.com/gen2brain/malgo"
 	"github.com/ztrue/tracerr"
@@ -23,6 +22,22 @@ func Init() {
 	SampleRingBufferUnsafe = make([]float32, int(config.Config.Buffers.RingBufferSize))
 	SampleSizeInBytes = uint32(malgo.SampleSizeInBytes(format))
 	WriteHeadPosition = 0
+}
+
+// writeSamples appends interleaved stereo F32 frames to the ring buffer.
+func writeSamples(pSample []byte) {
+	if len(pSample) < 8 {
+		return
+	}
+	// Reinterpreting the bytes avoids decoding them one float at a time.
+	samples := unsafe.Slice((*float32)(unsafe.Pointer(&pSample[0])), len(pSample)/8*2)
+	head := int(WriteHeadPosition)
+	for len(samples) > 0 {
+		n := copy(SampleRingBufferUnsafe[head:], samples)
+		samples = samples[n:]
+		head = (head + n) % len(SampleRingBufferUnsafe)
+	}
+	WriteHeadPosition = uint32(head)
 }
 
 func Start() {
@@ -71,19 +86,7 @@ func Start() {
 	deviceConfig.PeriodSizeInFrames = config.Config.Buffers.AudioCaptureBufferSize
 
 	onRecvFrames := func(pSample2, pSample []byte, framecount uint32) {
-		buf := bytes.NewReader(pSample)
-		var AX float32
-		var AY float32
-		i := 0
-		for {
-			if binary.Read(buf, binary.NativeEndian, &AX) != nil || binary.Read(buf, binary.NativeEndian, &AY) != nil {
-				break
-			}
-			SampleRingBufferUnsafe[int(WriteHeadPosition)+i*2] = AX
-			SampleRingBufferUnsafe[int(WriteHeadPosition)+i*2+1] = AY
-			i++
-		}
-		WriteHeadPosition = (WriteHeadPosition + uint32(len(pSample))/4) % config.Config.Buffers.RingBufferSize
+		writeSamples(pSample)
 	}
 	captureCallbacks := malgo.DeviceCallbacks{
 		Data: onRecvFrames,

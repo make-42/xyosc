@@ -79,15 +79,7 @@ func draw(screen *ebiten.Image) {
 		}
 	}
 
-	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
-	op.ColorScale.ScaleWithColor(config.ParticleColor)
-	scale := cfg.GrainSize / grainSpriteSize
-	for _, g := range current.grains {
-		op.GeoM.Reset()
-		op.GeoM.Scale(scale, scale)
-		op.GeoM.Translate(left+g.x*side-cfg.GrainSize/2, top+g.y*side-cfg.GrainSize/2)
-		screen.DrawImage(grainSprite, op)
-	}
+	drawGrains(screen, cfg, left, top, side)
 
 	if cfg.ShowFrequency && dominantFreq > 0 {
 		md := current.modes[current.nearestMode(dominantFreq)]
@@ -99,5 +91,42 @@ func draw(screen *ebiten.Image) {
 			Source: fonts.FontA,
 			Size:   cfg.TextSize,
 		}, textOp)
+	}
+}
+
+var (
+	grainVertices []ebiten.Vertex
+	grainIndices  []uint16
+)
+
+// drawGrains submits all the grains as textured quads, in as few draw calls as
+// uint16 indices allow.
+func drawGrains(screen *ebiten.Image, cfg config.ChladniConfig, left, top, side float64) {
+	const maxQuads = (math.MaxUint16 + 1) / 4
+	r16, g16, b16, a16 := config.ParticleColor.RGBA()
+	r, g, b, a := float32(r16)/0xffff, float32(g16)/0xffff, float32(b16)/0xffff, float32(a16)/0xffff
+	op := &ebiten.DrawTrianglesOptions{
+		Filter:         ebiten.FilterLinear,
+		ColorScaleMode: ebiten.ColorScaleModePremultipliedAlpha,
+	}
+	size := float32(cfg.GrainSize)
+	for grains := current.grains; len(grains) > 0; {
+		batch := grains[:min(len(grains), maxQuads)]
+		grains = grains[len(batch):]
+		grainVertices, grainIndices = grainVertices[:0], grainIndices[:0]
+		for i, gr := range batch {
+			x := float32(left + gr.x*side - cfg.GrainSize/2)
+			y := float32(top + gr.y*side - cfg.GrainSize/2)
+			for _, c := range [4][2]float32{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
+				grainVertices = append(grainVertices, ebiten.Vertex{
+					DstX: x + c[0]*size, DstY: y + c[1]*size,
+					SrcX: c[0] * grainSpriteSize, SrcY: c[1] * grainSpriteSize,
+					ColorR: r, ColorG: g, ColorB: b, ColorA: a,
+				})
+			}
+			base := uint16(4 * i)
+			grainIndices = append(grainIndices, base, base+1, base+2, base+1, base+3, base+2)
+		}
+		screen.DrawTriangles(grainVertices, grainIndices, grainSprite, op)
 	}
 }

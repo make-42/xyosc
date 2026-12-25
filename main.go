@@ -24,6 +24,7 @@ import (
 	"xyosc/align"
 	"xyosc/audio"
 	"xyosc/bars"
+	"xyosc/batch"
 	"xyosc/beatdetect"
 	"xyosc/chladni"
 	"xyosc/config"
@@ -132,16 +133,16 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 	if (config.Config.App.DefaultMode == config.XYMode || config.Config.App.DefaultMode == config.SingleChannelMode) && config.Config.Scale.Enable {
 		if config.Config.Scale.MainAxisEnable {
-			vector.StrokeLine(screen, 0, float32(config.Config.Window.Height/2), float32(config.Config.Window.Width), float32(config.Config.Window.Height/2), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj, true)
-			vector.StrokeLine(screen, float32(config.Config.Window.Width/2), 0, float32(config.Config.Window.Width/2), float32(config.Config.Window.Height), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj, true)
+			batch.Line(screen, 0, float32(config.Config.Window.Height/2), float32(config.Config.Window.Width), float32(config.Config.Window.Height/2), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj)
+			batch.Line(screen, float32(config.Config.Window.Width/2), 0, float32(config.Config.Window.Width/2), float32(config.Config.Window.Height), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj)
 		}
 		if config.Config.Scale.Vert.TickEnable {
 			for i := range config.Config.Scale.Vert.Divs + 1 {
 				y := float32(config.Config.Window.Height) - float32(config.Config.Window.Height)/float32(config.Config.Scale.Vert.Divs)*float32(i)
 				if config.Config.Scale.Vert.TickToGrid {
-					vector.StrokeLine(screen, 0, y, float32(config.Config.Window.Width), y, config.Config.Scale.Vert.GridThickness, config.ThirdColorAdj, true)
+					batch.Line(screen, 0, y, float32(config.Config.Window.Width), y, config.Config.Scale.Vert.GridThickness, config.ThirdColorAdj)
 				}
-				vector.StrokeLine(screen, float32(config.Config.Window.Width/2)-config.Config.Scale.Vert.TickLength/2, y, float32(config.Config.Window.Width/2)+config.Config.Scale.Vert.TickLength/2, y, config.Config.Scale.Vert.TickThickness, config.ThirdColorAdj, true)
+				batch.Line(screen, float32(config.Config.Window.Width/2)-config.Config.Scale.Vert.TickLength/2, y, float32(config.Config.Window.Width/2)+config.Config.Scale.Vert.TickLength/2, y, config.Config.Scale.Vert.TickThickness, config.ThirdColorAdj)
 				if config.Config.Scale.Vert.TextEnable {
 					op := &text.DrawOptions{}
 					op.GeoM.Translate(float64(config.Config.Window.Width)/2+float64(config.Config.Scale.Vert.TickLength/2)+config.Config.Scale.Vert.TextPadding, float64(y))
@@ -159,16 +160,16 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 	if (config.Config.App.DefaultMode == config.XYMode) && config.Config.Scale.Enable {
 		if config.Config.Scale.MainAxisEnable {
-			vector.StrokeLine(screen, 0, float32(config.Config.Window.Height/2), float32(config.Config.Window.Width), float32(config.Config.Window.Height/2), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj, true)
-			vector.StrokeLine(screen, float32(config.Config.Window.Width/2), 0, float32(config.Config.Window.Width/2), float32(config.Config.Window.Height), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj, true)
+			batch.Line(screen, 0, float32(config.Config.Window.Height/2), float32(config.Config.Window.Width), float32(config.Config.Window.Height/2), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj)
+			batch.Line(screen, float32(config.Config.Window.Width/2), 0, float32(config.Config.Window.Width/2), float32(config.Config.Window.Height), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj)
 		}
 		if config.Config.Scale.Horz.TickEnable {
 			for i := range config.Config.Scale.Horz.Divs + 1 {
 				x := float32(config.Config.Window.Width) / float32(config.Config.Scale.Horz.Divs) * float32(i)
 				if config.Config.Scale.Horz.TickToGrid {
-					vector.StrokeLine(screen, x, 0, x, float32(config.Config.Window.Height), config.Config.Scale.Horz.GridThickness, config.ThirdColorAdj, true)
+					batch.Line(screen, x, 0, x, float32(config.Config.Window.Height), config.Config.Scale.Horz.GridThickness, config.ThirdColorAdj)
 				}
-				vector.StrokeLine(screen, x, float32(config.Config.Window.Height/2)-config.Config.Scale.Horz.TickLength/2, x, float32(config.Config.Window.Height/2)+config.Config.Scale.Horz.TickLength/2, config.Config.Scale.Horz.TickThickness, config.ThirdColorAdj, true)
+				batch.Line(screen, x, float32(config.Config.Window.Height/2)-config.Config.Scale.Horz.TickLength/2, x, float32(config.Config.Window.Height/2)+config.Config.Scale.Horz.TickLength/2, config.Config.Scale.Horz.TickThickness, config.ThirdColorAdj)
 				if config.Config.Scale.Horz.TextEnable {
 					op := &text.DrawOptions{}
 					op.GeoM.Translate(float64(x), float64(config.Config.Window.Height)/2+float64(config.Config.Scale.Horz.TickLength/2)+config.Config.Scale.Horz.TextPadding)
@@ -250,12 +251,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 					}
 					colorAdjusted := color.RGBA{config.ThirdColor.R, config.ThirdColor.G, config.ThirdColor.B, uint8(float64(config.Config.Line.Opacity) * mult)}
 					if config.Config.Line.OpacityAlsoAffectsThickness {
-						vector.StrokeLine(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY*float32(mult), colorAdjusted, true)
+						batch.Line(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY*float32(mult), colorAdjusted)
 					} else {
-						vector.StrokeLine(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY, colorAdjusted, true)
+						batch.Line(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY, colorAdjusted)
 					}
 				} else {
-					vector.StrokeLine(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY, config.ThirdColorAdj, true)
+					batch.Line(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY, config.ThirdColorAdj)
 				}
 			}
 			S += float32(AX)*float32(AX) + float32(AY)*float32(AY)
@@ -277,6 +278,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			AX = BX
 			AY = BY
 		}
+		batch.Flush(screen)
 
 		for i, particle := range particles.Particles {
 			vector.DrawFilledCircle(screen, float32(config.Config.Window.Width/2)+particle.X*float32(scale), float32(config.Config.Window.Height/2)+particle.Y*float32(scale), particle.Size, config.ParticleColor, true)
@@ -376,8 +378,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			visibleSampleCount := min(numSamples, samplesPerCrop*config.Config.SingleChannelOsc.PeriodCrop.LoopOverCount)
 			timeSpanVisible := float64(visibleSampleCount) / float64(2*config.Config.Audio.SampleRate) //s
 			if config.Config.Scale.MainAxisEnable {
-				vector.StrokeLine(screen, 0, float32(config.Config.Window.Height/2), float32(config.Config.Window.Width), float32(config.Config.Window.Height/2), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj, true)
-				vector.StrokeLine(screen, float32(config.Config.Window.Width/2), 0, float32(config.Config.Window.Width/2), float32(config.Config.Window.Height), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj, true)
+				batch.Line(screen, 0, float32(config.Config.Window.Height/2), float32(config.Config.Window.Width), float32(config.Config.Window.Height/2), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj)
+				batch.Line(screen, float32(config.Config.Window.Width/2), 0, float32(config.Config.Window.Width/2), float32(config.Config.Window.Height), config.Config.Scale.MainAxisThickness, config.ThirdColorAdj)
 			}
 			scaleScale := 1.
 			if config.Config.Scale.HorzDivDynamicPos {
@@ -387,9 +389,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				for i := range config.Config.Scale.Horz.Divs + 1 {
 					x := float32(config.Config.Window.Width)/2 + float32(scaleScale)*float32(config.Config.Window.Width)/float32(config.Config.Scale.Horz.Divs)*(float32(i)-float32(config.Config.Scale.Horz.Divs)/2)
 					if config.Config.Scale.Horz.TickToGrid {
-						vector.StrokeLine(screen, x, 0, x, float32(config.Config.Window.Height), config.Config.Scale.Horz.GridThickness, config.ThirdColorAdj, true)
+						batch.Line(screen, x, 0, x, float32(config.Config.Window.Height), config.Config.Scale.Horz.GridThickness, config.ThirdColorAdj)
 					}
-					vector.StrokeLine(screen, x, float32(config.Config.Window.Height/2)-config.Config.Scale.Horz.TickLength/2, x, float32(config.Config.Window.Height/2)+config.Config.Scale.Horz.TickLength/2, config.Config.Scale.Horz.TickThickness, config.ThirdColorAdj, true)
+					batch.Line(screen, x, float32(config.Config.Window.Height/2)-config.Config.Scale.Horz.TickLength/2, x, float32(config.Config.Window.Height/2)+config.Config.Scale.Horz.TickLength/2, config.Config.Scale.Horz.TickThickness, config.ThirdColorAdj)
 					if config.Config.Scale.Horz.TextEnable {
 						op := &text.DrawOptions{}
 						op.GeoM.Translate(float64(x), float64(config.Config.Window.Height)/2+float64(config.Config.Scale.Horz.TickLength/2)+config.Config.Scale.Horz.TextPadding)
@@ -438,9 +440,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 					}
 				}
 				if (i+1+offset-config.Config.SingleChannelOsc.PeakDetect.FFTBufferOffset)%numSamples != 0 {
-					vector.StrokeLine(screen, float32(config.Config.Window.Width)*float32((i*config.Config.SingleChannelOsc.DisplayDownsample)%samplesPerCrop)/float32(samplesPerCrop), float32(config.Config.Window.Height/2)-fAX, float32(config.Config.Window.Width)*float32(((i+1)*config.Config.SingleChannelOsc.DisplayDownsample)%samplesPerCrop)/float32(samplesPerCrop), float32(config.Config.Window.Height/2)-fBX, config.Config.Line.ThicknessSingleChannel, config.ThirdColorAdj, true)
+					batch.Line(screen, float32(config.Config.Window.Width)*float32((i*config.Config.SingleChannelOsc.DisplayDownsample)%samplesPerCrop)/float32(samplesPerCrop), float32(config.Config.Window.Height/2)-fAX, float32(config.Config.Window.Width)*float32(((i+1)*config.Config.SingleChannelOsc.DisplayDownsample)%samplesPerCrop)/float32(samplesPerCrop), float32(config.Config.Window.Height/2)-fBX, config.Config.Line.ThicknessSingleChannel, config.ThirdColorAdj)
 				}
 			}
+			batch.Flush(screen)
 		} else {
 			if config.Config.SingleChannelOsc.PeakDetect.CenterPeak {
 				offset -= config.Config.SingleChannelOsc.DisplayBufferSize / 4
@@ -481,13 +484,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 					}
 					if (i+1+offset-config.Config.SingleChannelOsc.PeakDetect.FFTBufferOffset)%numSamples != 0 {
 						if config.Config.SingleChannelOsc.Traces[traceIdx].Slew.Enable {
-							vector.StrokeLine(screen, float32(config.Config.Window.Width)*float32((i*config.Config.SingleChannelOsc.DisplayDownsample))/float32((config.Config.SingleChannelOsc.DisplayBufferSize/2)), float32(config.Config.Window.Height/2)-float32(slew.InterpolationPosBuffer[i+slew.BufferSize*uint32(traceIdx)]), float32(config.Config.Window.Width)*float32(((i+1)*config.Config.SingleChannelOsc.DisplayDownsample))/float32(config.Config.SingleChannelOsc.DisplayBufferSize/2), float32(config.Config.Window.Height/2)-float32(slew.InterpolationPosBuffer[i+slew.BufferSize*uint32(traceIdx)+1]), config.Config.Line.ThicknessSingleChannel*config.Config.SingleChannelOsc.Traces[traceIdx].Thickness, slew.TraceColors[traceIdx], true)
+							batch.Line(screen, float32(config.Config.Window.Width)*float32((i*config.Config.SingleChannelOsc.DisplayDownsample))/float32((config.Config.SingleChannelOsc.DisplayBufferSize/2)), float32(config.Config.Window.Height/2)-float32(slew.InterpolationPosBuffer[i+slew.BufferSize*uint32(traceIdx)]), float32(config.Config.Window.Width)*float32(((i+1)*config.Config.SingleChannelOsc.DisplayDownsample))/float32(config.Config.SingleChannelOsc.DisplayBufferSize/2), float32(config.Config.Window.Height/2)-float32(slew.InterpolationPosBuffer[i+slew.BufferSize*uint32(traceIdx)+1]), config.Config.Line.ThicknessSingleChannel*config.Config.SingleChannelOsc.Traces[traceIdx].Thickness, slew.TraceColors[traceIdx])
 						} else {
-							vector.StrokeLine(screen, float32(config.Config.Window.Width)*float32((i*config.Config.SingleChannelOsc.DisplayDownsample))/float32((config.Config.SingleChannelOsc.DisplayBufferSize/2)), float32(config.Config.Window.Height/2)-fAX, float32(config.Config.Window.Width)*float32(((i+1)*config.Config.SingleChannelOsc.DisplayDownsample))/float32(config.Config.SingleChannelOsc.DisplayBufferSize/2), float32(config.Config.Window.Height/2)-fBX, config.Config.Line.ThicknessSingleChannel, slew.TraceColors[traceIdx], true)
+							batch.Line(screen, float32(config.Config.Window.Width)*float32((i*config.Config.SingleChannelOsc.DisplayDownsample))/float32((config.Config.SingleChannelOsc.DisplayBufferSize/2)), float32(config.Config.Window.Height/2)-fAX, float32(config.Config.Window.Width)*float32(((i+1)*config.Config.SingleChannelOsc.DisplayDownsample))/float32(config.Config.SingleChannelOsc.DisplayBufferSize/2), float32(config.Config.Window.Height/2)-fBX, config.Config.Line.ThicknessSingleChannel, slew.TraceColors[traceIdx])
 						}
 					}
 				}
 			}
+			batch.Flush(screen)
 		}
 	} else if config.Config.App.DefaultMode == config.BarsMode || config.Config.App.DefaultMode == config.BarsAndWaterfallMode {
 		if config.Config.App.DefaultMode != config.BarsAndWaterfallMode { // Only recompute if not already computed by the waterfall mode
@@ -524,8 +528,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				barr, barg, barb, _ := barColoroklch.RGBA()
 				barColor = color.RGBA{uint8(barr >> 8), uint8(barg >> 8), uint8(barb >> 8), config.ThirdColorAdj.A}
 			}
-			vector.DrawFilledRect(screen, float32(x), float32(y), float32(w), float32(h), barColor, true)
+			batch.Rect(screen, float32(x), float32(y), float32(w), float32(h), barColor)
 		}
+		batch.Flush(screen)
 		if config.Config.Bars.PeakCursor.Enable {
 			op := &text.DrawOptions{}
 			op.GeoM.Translate(bars.InterpolatedPeakFreqCursorX+config.Config.Bars.PeakCursor.BGPadding, bars.InterpolatedPeakFreqCursorY+config.Config.Bars.PeakCursor.BGPadding+config.Config.Bars.PeakCursor.TextOffset)
@@ -572,8 +577,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		}
 		xl, yl, wl, hl := vu.ComputeBarLayout(0, vu.LoudnessLPos)
 		xr, yr, wr, hr := vu.ComputeBarLayout(1, vu.LoudnessRPos)
-		vector.DrawFilledRect(screen, float32(xl), float32(yl), float32(wl), float32(hl), config.ThirdColorAdj, true)
-		vector.DrawFilledRect(screen, float32(xr), float32(yr), float32(wr), float32(hr), config.ThirdColorAdj, true)
+		batch.Rect(screen, float32(xl), float32(yl), float32(wl), float32(hl), config.ThirdColorAdj)
+		batch.Rect(screen, float32(xr), float32(yr), float32(wr), float32(hr), config.ThirdColorAdj)
 		if config.Config.VU.Scale.Enable {
 			if config.Config.VU.LogScale {
 				xl, _, wl, _ := vu.ComputeBarLayout(0, 0)
@@ -589,12 +594,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 						Size:   config.Config.VU.Scale.TextSize,
 					}, op)
 					if config.Config.VU.Scale.TicksOuter {
-						vector.StrokeLine(screen, float32(xr+wr+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr+wr+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
-						vector.StrokeLine(screen, float32(xl-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
+						batch.Line(screen, float32(xr+wr+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr+wr+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
+						batch.Line(screen, float32(xl-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
 					}
 					if config.Config.VU.Scale.TicksInner {
-						vector.StrokeLine(screen, float32(xr-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
-						vector.StrokeLine(screen, float32(xl+wl+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl+wl+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
+						batch.Line(screen, float32(xr-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
+						batch.Line(screen, float32(xl+wl+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl+wl+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
 					}
 				}
 			} else {
@@ -609,22 +614,23 @@ func (g *Game) Draw(screen *ebiten.Image) {
 						Size:   config.Config.VU.Scale.TextSize,
 					}, op)
 					if config.Config.VU.Scale.TicksOuter {
-						vector.StrokeLine(screen, float32(xr+wr+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr+wr+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
-						vector.StrokeLine(screen, float32(xl-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
+						batch.Line(screen, float32(xr+wr+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr+wr+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
+						batch.Line(screen, float32(xl-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
 					}
 					if config.Config.VU.Scale.TicksInner {
-						vector.StrokeLine(screen, float32(xr-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
-						vector.StrokeLine(screen, float32(xl+wl+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl+wl+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj, true)
+						batch.Line(screen, float32(xr-config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xr-config.Config.VU.Scale.TickPadding-config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
+						batch.Line(screen, float32(xl+wl+config.Config.VU.Scale.TickPadding), float32(yr+hr), float32(xl+wl+config.Config.VU.Scale.TickPadding+config.Config.VU.Scale.TickLength), float32(yr+hr), config.Config.VU.Scale.TickThickness, config.ThirdColorAdj)
 					}
 				}
 			}
 			if config.Config.VU.Peak.Enable {
 				xl, yl, wl, hl = vu.ComputeBarLayout(0, vu.LoudnessLPeakPos)
 				xr, yr, wr, hr = vu.ComputeBarLayout(1, vu.LoudnessRPeakPos)
-				vector.StrokeLine(screen, float32(xl), float32(yl+hl), float32(xl+wl), float32(yl+hl), config.Config.VU.Peak.Thickness, config.ThirdColorAdj, true)
-				vector.StrokeLine(screen, float32(xr), float32(yr+hr), float32(xr+wr), float32(yr+hr), config.Config.VU.Peak.Thickness, config.ThirdColorAdj, true)
+				batch.Line(screen, float32(xl), float32(yl+hl), float32(xl+wl), float32(yl+hl), config.Config.VU.Peak.Thickness, config.ThirdColorAdj)
+				batch.Line(screen, float32(xr), float32(yr+hr), float32(xr+wr), float32(yr+hr), config.Config.VU.Peak.Thickness, config.ThirdColorAdj)
 			}
 		}
+		batch.Flush(screen)
 
 	} else if config.Config.App.DefaultMode == config.ChladniMode {
 		for i := uint32(0); i < numSamples; i++ {
@@ -714,12 +720,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		op := &ebiten.DrawRectShaderOptions{}
 		op.Images[2] = shaderWorkBuffer
 		shaders.GenShaderRenderList()
+		// BlendCopy overwrites the destination, so neither image needs clearing.
+		op.Blend = ebiten.BlendCopy
 		for _, shader := range shaders.ShaderRenderList {
-			shaderWorkBuffer.Clear()
-			shaderWorkBuffer.DrawImage(screen, nil)
+			shaderWorkBuffer.DrawImage(screen, &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy})
 			op.Uniforms = shader.Arguments
 			op.Uniforms["Time"] = timeUniform * shader.TimeScale
-			screen.Clear()
 			screen.DrawRectShader(int(config.Config.Window.Width), int(config.Config.Window.Height), shader.Shader, op)
 		}
 	}
