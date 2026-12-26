@@ -467,7 +467,7 @@ var DefaultConfig = ConfigS{
 	ImageRetention: ImageRetentionConfig{
 		Enable:          true,
 		AlphaDecayBase:  0.0000001, // these two options are redundent at infinite FPS (but they should yield different results at low FPS)
-		AlphaDecaySpeed: 1.0,
+		AlphaDecaySpeed: 4.0,
 		PhosphorKnee:    4,
 	},
 	SingleChannelOsc: SingleChannelOscilloscopeConfig{

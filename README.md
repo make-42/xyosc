@@ -161,8 +161,8 @@ colors:
   disablebgtransparency: true
 imageretention:
   enable: false
-  alphadecaybase: 0.1
-  alphadecayspeed: 10.0
+  alphadecaybase: 0.0000001
+  alphadecayspeed: 4.0
   phosphorknee: 4
 singlechannelosc:
   displaybuffersize: 8192
