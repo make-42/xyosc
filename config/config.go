@@ -914,7 +914,8 @@ var DefaultConfig = ConfigS{
 				{
 					Name: "phosphor",
 					Arguments: map[string]any{
-						"Strength": 1.0,
+						"Strength":   1.0,
+						"Saturation": 1.4,
 					},
 				}, {
 					Name: "chromaticabberation",

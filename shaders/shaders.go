@@ -52,16 +52,16 @@ var ModeLastShaderRenderListGenerated = -1
 var PresetLastShaderRenderListGenerated = -1
 var SelectedPreset [config.ModeCount]int
 
-// Strength returns the numeric "Strength" argument of a step, or 1 without one.
-// The config file may hold it as an integer.
-func (s ShaderRenderStep) Strength() float32 {
-	switch v := s.Arguments["Strength"].(type) {
+// Argument returns a numeric argument of a step, or fallback without one. The
+// config file may hold it as an integer.
+func (s ShaderRenderStep) Argument(name string, fallback float32) float32 {
+	switch v := s.Arguments[name].(type) {
 	case float64:
 		return float32(v)
 	case int:
 		return float32(v)
 	}
-	return 1
+	return fallback
 }
 
 func GenShaderRenderList() {

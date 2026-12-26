@@ -16,6 +16,9 @@ import (
 //go:embed blur.kage.go
 var blurCode []byte
 
+//go:embed composite.kage.go
+var compositeCode []byte
+
 // How much each level, from tight to wide, contributes to the halo.
 var weights = [3]float32{0.6, 0.55, 0.45}
 
@@ -24,9 +27,11 @@ type level struct {
 }
 
 var (
-	shader *ebiten.Shader
-	levels [len(weights)]level
-	size   [2]int
+	shader, composite *ebiten.Shader
+	levels            [len(weights)]level
+	// Full sized copy of the frame and the halo gathered from all levels.
+	frame, halo *ebiten.Image
+	size        [2]int
 )
 
 func allocate(width, height int) {
@@ -34,7 +39,15 @@ func allocate(width, height int) {
 		var err error
 		shader, err = ebiten.NewShader(blurCode)
 		utils.CheckError(tracerr.Wrap(err))
+		composite, err = ebiten.NewShader(compositeCode)
+		utils.CheckError(tracerr.Wrap(err))
 	}
+	for _, img := range []*ebiten.Image{frame, halo} {
+		if img != nil {
+			img.Deallocate()
+		}
+	}
+	frame, halo = ebiten.NewImage(width, height), ebiten.NewImage(width, height)
 	size = [2]int{width, height}
 	for i := range levels {
 		for _, img := range []*ebiten.Image{levels[i].image, levels[i].scratch} {
@@ -64,7 +77,8 @@ func blur(dst, src *ebiten.Image, x, y float32) {
 }
 
 // Apply adds the halo of everything on screen that is brighter than background.
-func Apply(screen *ebiten.Image, strength float32, background color.RGBA) {
+// saturation scales how colourful the result is, 1 leaving colours as they are.
+func Apply(screen *ebiten.Image, strength, saturation float32, background color.RGBA) {
 	if strength <= 0 {
 		return
 	}
@@ -83,22 +97,23 @@ func Apply(screen *ebiten.Image, strength float32, background color.RGBA) {
 		blur(l.image, l.scratch, 0, 1)
 		source = l.image
 	}
+	halo.Clear()
 	for i, l := range levels {
-		op := &ebiten.DrawImageOptions{
-			// Screen blending: it brightens towards white without overshooting.
-			Blend: ebiten.Blend{
-				BlendFactorSourceRGB:        ebiten.BlendFactorOneMinusDestinationColor,
-				BlendFactorSourceAlpha:      ebiten.BlendFactorOneMinusDestinationAlpha,
-				BlendFactorDestinationRGB:   ebiten.BlendFactorOne,
-				BlendFactorDestinationAlpha: ebiten.BlendFactorOne,
-				BlendOperationRGB:           ebiten.BlendOperationAdd,
-				BlendOperationAlpha:         ebiten.BlendOperationAdd,
-			},
-		}
+		op := &ebiten.DrawImageOptions{Blend: ebiten.BlendLighter}
 		w := weights[i] * strength
 		op.ColorScale.Scale(w, w, w, w)
-		scaled(screen, l.image, op)
+		scaled(halo, l.image, op)
 	}
+
+	frame.DrawImage(screen, &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy})
+	op := &ebiten.DrawRectShaderOptions{Blend: ebiten.BlendCopy}
+	op.Images[0] = frame
+	op.Images[1] = halo
+	op.Uniforms = map[string]any{
+		"Background": []float32{float32(background.R) / 0xff, float32(background.G) / 0xff, float32(background.B) / 0xff, float32(background.A) / 0xff},
+		"Saturation": saturation,
+	}
+	screen.DrawRectShader(s.X, s.Y, composite, op)
 }
 
 var white *ebiten.Image

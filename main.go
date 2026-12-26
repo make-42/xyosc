@@ -696,7 +696,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				if config.Config.Colors.DisableBGTransparency {
 					background = config.BGColor
 				}
-				bloom.Apply(screen, shader.Strength(), background)
+				bloom.Apply(screen, shader.Argument("Strength", 1), shader.Argument("Saturation", 1.4), background)
 				continue
 			}
 			shaderWorkBuffer.DrawImage(screen, &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy})

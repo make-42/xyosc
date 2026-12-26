@@ -568,6 +568,7 @@ shaders:
   - - name: phosphor
       arguments:
         Strength: 1
+        Saturation: 1.4
       timescale: 0
     - name: chromaticabberation
       arguments:
