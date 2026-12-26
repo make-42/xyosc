@@ -5,7 +5,9 @@ package chladni
 import (
 	"math"
 	"math/rand/v2"
+	"runtime"
 	"slices"
+	"sync"
 
 	"xyosc/config"
 )
@@ -14,6 +16,8 @@ const (
 	gridSize      = 192 // samples per axis of a precomputed mode shape
 	maxModeNumber = 32  // higher modes are too fine for the grid
 	activeWeight  = 0.01
+	// Below this, starting another goroutine costs more than it saves.
+	minGrainsPerWorker = 1000
 )
 
 type mode struct {
@@ -264,8 +268,23 @@ func (p *plate) step(drive, deltaTime float64) {
 	// square mode), so sand would collect there for good. Sprinkling a few
 	// grains back over the plate lets it leave.
 	resprinkle := p.cfg.ResprinkleRate * drive * deltaTime
-	for i := range p.grains {
-		g := &p.grains[i]
+
+	// Grains do not interact, so they are moved on all cores. The random number
+	// functions are safe for concurrent use.
+	workers := max(1, min(runtime.GOMAXPROCS(0), len(p.grains)/minGrainsPerWorker))
+	size := (len(p.grains) + workers - 1) / workers
+	var wg sync.WaitGroup
+	for start := size; start < len(p.grains); start += size {
+		chunk := p.grains[start:min(start+size, len(p.grains))]
+		wg.Go(func() { p.move(chunk, active, settle, jitter, resprinkle) })
+	}
+	p.move(p.grains[:min(size, len(p.grains))], active, settle, jitter, resprinkle)
+	wg.Wait()
+}
+
+func (p *plate) move(grains []grain, active []activeMode, settle, jitter, resprinkle float64) {
+	for i := range grains {
+		g := &grains[i]
 		if rand.Float64() < resprinkle {
 			*g = p.randomGrain()
 			continue
