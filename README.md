@@ -401,6 +401,7 @@ beatdetection:
     padding: 8
     edgemode: false
 		edgethickness: 0.5
+    approachmode: true
     thinlinemode: true
     thinlinethicknesschangewithvelocity: true
     thinlinethickness: 64

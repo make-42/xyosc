@@ -10,6 +10,7 @@ import (
 
 var InterpolatedBPM float64 = 0.0
 var CurrentBPM float64 = 0.0
+var Confidence float64 = 0.0 // of CurrentBPM being right, from 0 to 1
 var InterpolatedBeatTime time.Time = time.Now()
 var CurrentBeatTime time.Time = time.Now()
 
@@ -87,6 +88,7 @@ func DetectBeat() {
 		isSafeToInterpolateBPMAndTiming.Lock()
 		defer isSafeToInterpolateBPMAndTiming.Unlock()
 		CurrentBPM = bpm
+		Confidence = tracker.Confidence()
 		CurrentBeatTime = timeAtDump.Add(-time.Duration(sinceBeat * float64(time.Second)))
 	}
 }

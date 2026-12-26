@@ -332,6 +332,15 @@ func (t *Tracker) updatePeriod(envelope, low []float64, elapsed float64) {
 	}
 }
 
+// Confidence is the probability the model gives to the reported tempo, from 0 to 1.
+func (t *Tracker) Confidence() float64 {
+	if t.period == 0 {
+		return 0
+	}
+	_, mass := t.nearby(60 * t.frameRate / t.period)
+	return min(1, mass)
+}
+
 // beatOffset returns how many frames before the newest one the last beat fell.
 func (t *Tracker) beatOffset(envelope []float64, expected float64) float64 {
 	steps := int(math.Ceil(t.period))

@@ -199,6 +199,7 @@ type MetronomeConfig struct {
 	Padding                             float64
 	EdgeMode                            bool
 	EdgeThickness                       float64
+	ApproachMode                        bool
 	ThinLineMode                        bool
 	ThinLineThicknessChangeWithVelocity bool
 	ThinLineThickness                   float64
@@ -723,6 +724,7 @@ var DefaultConfig = ConfigS{
 			Padding:                             8,
 			EdgeMode:                            false,
 			EdgeThickness:                       0.5,
+			ApproachMode:                        true,
 			ThinLineMode:                        true,
 			ThinLineThicknessChangeWithVelocity: true,
 			ThinLineThickness:                   64,

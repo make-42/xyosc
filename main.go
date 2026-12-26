@@ -35,6 +35,7 @@ import (
 	"xyosc/interpolate"
 	"xyosc/kaiser"
 	"xyosc/media"
+	"xyosc/metronome"
 	"xyosc/particles"
 	"xyosc/persistence"
 	"xyosc/shaders"
@@ -635,6 +636,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 					vector.DrawFilledRect(screen, float32(config.Config.Window.Width), 0, -float32(easedProgress*config.Config.BeatDetection.Metronome.EdgeThickness), float32(config.Config.Window.Height), config.ThirdColorAdj, true)
 					vector.DrawFilledRect(screen, 0, float32(config.Config.Window.Height), float32(config.Config.Window.Width), -float32(easedProgress*config.Config.BeatDetection.Metronome.EdgeThickness), config.ThirdColorAdj, true)
 
+				} else if config.Config.BeatDetection.Metronome.ApproachMode {
+					metronome.Approach{
+						Width:      float32(config.Config.Window.Width),
+						Y:          float32(layoutY),
+						Height:     float32(config.Config.BeatDetection.Metronome.Height),
+						FlashWidth: float32(config.Config.BeatDetection.Metronome.ThinLineThickness),
+						Color:      config.ThirdColorAdj,
+					}.Draw(screen, progress, 60/beatdetect.InterpolatedBPM, beatdetect.Confidence)
 				} else {
 					easedProgress := math.Sin(progress * math.Pi)
 					if config.Config.BeatDetection.Metronome.ThinLineMode {
