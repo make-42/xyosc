@@ -63,7 +63,7 @@ type AudioBuffersConfig struct {
 	RingBufferSize           uint32
 	ReadBufferSize           uint32
 	ReadBufferDelay          uint32
-	BeatDetectReadBufferSize uint32
+	BeatDetectReadBufferSize uint32 // unused, kept so existing configs still load
 }
 
 type SmoothWaveConfig struct {
@@ -213,6 +213,7 @@ type BeatDetectConfig struct {
 	DownSampleFactor    uint32
 	BPMCorrectionSpeed  float64
 	TimeCorrectionSpeed float64
+	MinBPM              float64
 	MaxBPM              float64
 	HalfDisplayedBPM    bool
 	Metronome           MetronomeConfig
@@ -713,7 +714,8 @@ var DefaultConfig = ConfigS{
 		DownSampleFactor:    4,
 		BPMCorrectionSpeed:  4,
 		TimeCorrectionSpeed: 0.4,
-		MaxBPM:              500.0,
+		MinBPM:              60.0,
+		MaxBPM:              220.0,
 		HalfDisplayedBPM:    false,
 		Metronome: MetronomeConfig{
 			Enable:                              true,

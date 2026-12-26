@@ -392,7 +392,8 @@ beatdetection:
   downsamplefactor: 4
   bpmcorrectionspeed: 4
   timecorrectionspeed: 0.4
-  maxbpm: 500
+  minbpm: 60
+  maxbpm: 220
   halfdisplayedbpm: false
   metronome:
     enable: true

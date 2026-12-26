@@ -236,8 +236,8 @@ Run beat detection in a background thread. (true)
 .B BeatDetection.ShowBPM
 Render the detected BPM as text. (true)
 .TP
-.B BeatDetection.MaxBPM
-Upper BPM limit used when searching for beat peaks. (500.0)
+.B BeatDetection.MinBPM / BeatDetection.MaxBPM
+Range of tempi the detector will report. Narrow it if a genre is reported at half or double its tempo. (60.0 / 220.0)
 .TP
 .B BeatDetection.HalfDisplayedBPM
 Display half the detected BPM value (useful for half-time feels). (false)
