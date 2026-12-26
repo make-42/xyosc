@@ -1,15 +1,21 @@
 // Package batch draws many anti-aliased lines and rectangles with few draw
-// calls. It produces the same geometry as vector.StrokeLine and
-// vector.DrawFilledRect without building a path for every shape.
+// calls. Edges are smoothed by a shader that computes how much of each pixel a
+// shape covers, which needs no supersampled buffer.
 package batch
 
 import (
-	"image"
+	_ "embed"
 	"image/color"
 	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/ztrue/tracerr"
+
+	"xyosc/utils"
 )
+
+//go:embed coverage.kage.go
+var coverageCode []byte
 
 // The most quads that uint16 indices can address.
 const maxQuads = (math.MaxUint16 + 1) / 4
@@ -17,7 +23,7 @@ const maxQuads = (math.MaxUint16 + 1) / 4
 var (
 	vertices []ebiten.Vertex
 	indices  []uint16
-	white    *ebiten.Image
+	shader   *ebiten.Shader
 )
 
 // Line queues a line with butt caps. Call Flush to draw it.
@@ -27,23 +33,35 @@ func Line(dst *ebiten.Image, x0, y0, x1, y1, width float32, clr color.RGBA) {
 	if length == 0 {
 		return
 	}
-	nx, ny := -dy/length*width/2, dx/length*width/2
-	quad(dst, [4][2]float32{{x0 + nx, y0 + ny}, {x1 + nx, y1 + ny}, {x1 - nx, y1 - ny}, {x0 - nx, y0 - ny}}, clr)
+	quad(dst, (x0+x1)/2, (y0+y1)/2, dx/length, dy/length, length/2, abs(width)/2, clr)
 }
 
 // Rect queues a filled rectangle. Call Flush to draw it.
 func Rect(dst *ebiten.Image, x, y, width, height float32, clr color.RGBA) {
-	quad(dst, [4][2]float32{{x, y}, {x, y + height}, {x + width, y + height}, {x + width, y}}, clr)
+	quad(dst, x+width/2, y+height/2, 1, 0, abs(width)/2, abs(height)/2, clr)
 }
 
-func quad(dst *ebiten.Image, corners [4][2]float32, clr color.RGBA) {
+func abs(v float32) float32 {
+	return max(v, -v)
+}
+
+// quad queues the rectangle centred on (cx, cy) that extends halfLength along
+// the unit vector (ux, uy) and halfWidth across it.
+func quad(dst *ebiten.Image, cx, cy, ux, uy, halfLength, halfWidth float32, clr color.RGBA) {
 	if len(vertices) == 4*maxQuads {
 		Flush(dst)
 	}
 	r, g, b, a := float32(clr.R)/0xff, float32(clr.G)/0xff, float32(clr.B)/0xff, float32(clr.A)/0xff
+	// One extra pixel on each side leaves room for the partially covered ones.
+	along, across := halfLength+1, halfWidth+1
 	base := uint16(len(vertices))
-	for _, c := range corners {
-		vertices = append(vertices, ebiten.Vertex{DstX: c[0], DstY: c[1], SrcX: 1, SrcY: 1, ColorR: r, ColorG: g, ColorB: b, ColorA: a})
+	for _, corner := range [4][2]float32{{-along, -across}, {along, -across}, {along, across}, {-along, across}} {
+		s, t := corner[0], corner[1]
+		vertices = append(vertices, ebiten.Vertex{
+			DstX: cx + ux*s - uy*t, DstY: cy + uy*s + ux*t,
+			ColorR: r, ColorG: g, ColorB: b, ColorA: a,
+			Custom0: s, Custom1: t, Custom2: halfLength, Custom3: halfWidth,
+		})
 	}
 	indices = append(indices, base, base+1, base+2, base, base+2, base+3)
 }
@@ -54,14 +72,11 @@ func Flush(dst *ebiten.Image) {
 	if len(vertices) == 0 {
 		return
 	}
-	if white == nil {
-		img := ebiten.NewImage(3, 3)
-		img.Fill(color.White)
-		white = img.SubImage(image.Rect(1, 1, 2, 2)).(*ebiten.Image)
+	if shader == nil {
+		var err error
+		shader, err = ebiten.NewShader(coverageCode)
+		utils.CheckError(tracerr.Wrap(err))
 	}
-	dst.DrawTriangles(vertices, indices, white, &ebiten.DrawTrianglesOptions{
-		ColorScaleMode: ebiten.ColorScaleModePremultipliedAlpha,
-		AntiAlias:      true,
-	})
+	dst.DrawTrianglesShader(vertices, indices, shader, nil)
 	vertices, indices = vertices[:0], indices[:0]
 }
