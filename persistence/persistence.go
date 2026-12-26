@@ -28,6 +28,10 @@ func Init(width, height int) {
 		shader, err = ebiten.NewShader(decayCode)
 		utils.CheckError(tracerr.Wrap(err))
 	}
+	if history != nil {
+		history.Deallocate()
+		next.Deallocate()
+	}
 	history = ebiten.NewImage(width, height)
 	next = ebiten.NewImage(width, height)
 }
