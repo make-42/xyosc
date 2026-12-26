@@ -15,15 +15,15 @@ import (
 
 var realBuffer []float64
 var realBufferUnchanged []float64
-var inputBufferCopied []complex128
-var sineWaveBuffer []complex128
+var windowedBuffer []float64
+var correlationBuffer []float64
 
 func Init() {
 	realBuffer = make([]float64, config.Config.Buffers.ReadBufferSize/2)
 	realBufferUnchanged = make([]float64, config.Config.Buffers.ReadBufferSize/2)
 	if config.Config.SingleChannelOsc.PeakDetect.ComplexTriggerUseCorrelationToSineWave {
-		inputBufferCopied = make([]complex128, config.Config.Buffers.ReadBufferSize/2)
-		sineWaveBuffer = make([]complex128, config.Config.Buffers.ReadBufferSize/2)
+		windowedBuffer = make([]float64, config.Config.Buffers.ReadBufferSize/2)
+		correlationBuffer = make([]float64, config.Config.Buffers.ReadBufferSize/2)
 	}
 }
 
@@ -32,7 +32,7 @@ func AutoCorrelate(inputArray *[]complex128, inputArrayFlipped *[]complex128) (u
 	for i := uint32(0); i < numSamples; i++ {
 		realBufferUnchanged[(i+config.Config.SingleChannelOsc.PeakDetect.FFTBufferOffset)%numSamples] = real((*inputArray)[i])
 		if config.Config.SingleChannelOsc.PeakDetect.ComplexTriggerUseCorrelationToSineWave {
-			inputBufferCopied[(i+config.Config.SingleChannelOsc.PeakDetect.FFTBufferOffset)%numSamples] = complex(real((*inputArray)[i])*kaiser.WindowBuffer[i], 0)
+			windowedBuffer[(i+config.Config.SingleChannelOsc.PeakDetect.FFTBufferOffset)%numSamples] = real((*inputArray)[i]) * kaiser.WindowBuffer[i]
 		}
 		if config.Config.SingleChannelOsc.PeakDetect.ACFUseWindowFn {
 			(*inputArray)[i] = complex(real((*inputArray)[i])*kaiser.WindowBuffer[i], 0)
@@ -125,16 +125,12 @@ func AutoCorrelate(inputArray *[]complex128, inputArrayFlipped *[]complex128) (u
 
 	if config.Config.SingleChannelOsc.PeakDetect.UseComplexTrigger {
 		if config.Config.SingleChannelOsc.PeakDetect.ComplexTriggerUseCorrelationToSineWave {
-			for i := uint32(0); i < numSamples && i < uint32(avgPeriod); i++ {
-				sineWaveBuffer[numSamples-i-1] = complex(math.Sin(float64(i)*2*math.Pi/avgPeriod), 0)
-			}
-			err := gofft.FastConvolve(inputBufferCopied, sineWaveBuffer)
-			utils.CheckError(tracerr.Wrap(err))
-			maxVal := real(inputBufferCopied[0])
+			correlateSine(correlationBuffer, windowedBuffer, avgPeriod)
+			maxVal := correlationBuffer[0]
 			offset = uint32(0)
 			for i := uint32(1); i < numSamples; i++ {
-				if real(inputBufferCopied[i]) > maxVal {
-					maxVal = real(inputBufferCopied[i])
+				if correlationBuffer[i] > maxVal {
+					maxVal = correlationBuffer[i]
 					offset = i
 				}
 			}
