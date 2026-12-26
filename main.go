@@ -36,6 +36,7 @@ import (
 	"xyosc/kaiser"
 	"xyosc/media"
 	"xyosc/particles"
+	"xyosc/persistence"
 	"xyosc/shaders"
 	"xyosc/slew"
 	"xyosc/splash"
@@ -59,10 +60,8 @@ func (g *Game) Update() error {
 
 var readHeadPosition uint32 = 0
 var startTime time.Time
-var prevFrame *ebiten.Image
 var shaderWorkBuffer *ebiten.Image
 var barCursorImageBGRectFrame *ebiten.Image
-var firstFrame = true
 var FFTBuffer []float64
 var complexFFTBuffer []complex128
 var complexFFTBufferFlipped []complex128
@@ -86,24 +85,14 @@ var barsLastFrameTime time.Time
 var beatTimeLastFrameTime time.Time
 var lastFrameTime time.Time
 
-func copyPrevFrameOp(deltaTime float64, screen *ebiten.Image) {
-	op := &ebiten.DrawImageOptions{}
-	op.ColorScale.ScaleAlpha(float32(math.Pow(float64(config.Config.ImageRetention.AlphaDecayBase), deltaTime*config.Config.ImageRetention.AlphaDecaySpeed)))
-	screen.DrawImage(prevFrame, op)
-}
-
 func (g *Game) Draw(screen *ebiten.Image) {
 	deltaTime := min(time.Since(lastFrameTime).Seconds(), 1.0)
 	lastFrameTime = time.Now()
 	var numSamples = config.Config.Buffers.ReadBufferSize / 2
-	if config.Config.ImageRetention.Enable {
-		if !firstFrame && !(config.Config.App.DefaultMode == config.BarsMode && config.Config.Bars.PeakCursor.Enable) { // leave to post background draw
-			copyPrevFrameOp(deltaTime, screen)
-		}
-	} else {
-		if config.Config.Colors.DisableBGTransparency {
-			screen.Fill(config.BGColor)
-		}
+	// With image retention the frame is drawn on its own and composited with the
+	// background at the end.
+	if !config.Config.ImageRetention.Enable && config.Config.Colors.DisableBGTransparency {
+		screen.Fill(config.BGColor)
 	}
 	if config.Config.MPRIS.Enable {
 		media.Interpolate()
@@ -539,9 +528,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			opBG := &ebiten.DrawImageOptions{Blend: ebiten.BlendClear}
 			opBG.GeoM.Translate(bars.InterpolatedPeakFreqCursorX, bars.InterpolatedPeakFreqCursorY)
 			screen.DrawImage(barCursorImageBGRectFrame, opBG)
-			if config.Config.ImageRetention.Enable && !firstFrame {
-				copyPrevFrameOp(deltaTime, screen)
-			}
 			if config.Config.Bars.PeakCursor.ShowNote {
 				text.Draw(screen, fmt.Sprintf("%-6.0f Hz %s", bars.PeakFreqCursorVal, bars.NoteDisplayName(bars.CalcNote(bars.PeakFreqCursorVal))), &text.GoTextFace{
 					Source: fonts.FontA,
@@ -708,11 +694,13 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	//audio.SampleRingBuffer.Reset()
 
 	if config.Config.ImageRetention.Enable {
-		prevFrame.Clear()
-		prevFrame.DrawImage(screen, nil)
+		decay := math.Pow(config.Config.ImageRetention.AlphaDecayBase, deltaTime*config.Config.ImageRetention.AlphaDecaySpeed)
+		history := persistence.Accumulate(screen, decay)
 		if config.Config.Colors.DisableBGTransparency {
 			screen.Fill(config.BGColor)
-			screen.DrawImage(prevFrame, nil)
+			screen.DrawImage(history, nil)
+		} else {
+			screen.DrawImage(history, &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy})
 		}
 	}
 	if config.Config.Shaders.Enable {
@@ -772,12 +760,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		splash.DrawSplash(screen)
 	}
 
-	if firstFrame {
-		firstFrame = false
-		// f, _ := os.Create("image.png")
-		// png.Encode(f, prevFrame)
-	}
-
 	readHeadPosition = (readHeadPosition + numSamples*8) % config.Config.Buffers.RingBufferSize
 }
 
@@ -792,7 +774,9 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 }
 
 func InitBuffersAtSize(width int, height int) {
-	prevFrame = ebiten.NewImage(width, height)
+	if config.Config.ImageRetention.Enable {
+		persistence.Init(width, height)
+	}
 	if config.Config.Shaders.Enable {
 		shaderWorkBuffer = ebiten.NewImage(width, height)
 	}
