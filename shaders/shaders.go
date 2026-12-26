@@ -42,12 +42,27 @@ type ShaderRenderStep struct {
 	Shader    *ebiten.Shader
 	Arguments map[string]any
 	TimeScale float32
+	// Phosphor marks the built-in halo, which takes several passes and so is not
+	// a single shader.
+	Phosphor bool
 }
 
 var ShaderRenderList = []ShaderRenderStep{}
 var ModeLastShaderRenderListGenerated = -1
 var PresetLastShaderRenderListGenerated = -1
 var SelectedPreset [config.ModeCount]int
+
+// Strength returns the numeric "Strength" argument of a step, or 1 without one.
+// The config file may hold it as an integer.
+func (s ShaderRenderStep) Strength() float32 {
+	switch v := s.Arguments["Strength"].(type) {
+	case float64:
+		return float32(v)
+	case int:
+		return float32(v)
+	}
+	return 1
+}
 
 func GenShaderRenderList() {
 	mode := config.Config.App.DefaultMode
@@ -68,6 +83,7 @@ func GenShaderRenderList() {
 				Shader:    Shaders[shader.Name],
 				Arguments: shader.Arguments,
 				TimeScale: shader.TimeScale,
+				Phosphor:  shader.Name == "phosphor",
 			})
 		}
 	}

@@ -72,6 +72,7 @@ You should also always set read buffers smaller than the ring buffer by a few fr
  - MPRIS support
  - frequency separation
  - theming support
+ - phosphor afterglow and halo (the `phosphor` shader and `imageretention.phosphorknee`)
  - shader support (using ebitengine's [Kage](https://ebitengine.org/en/documents/shader.html) shader language) - you can cycle through presets with the `P` key
  - (soon: waterfall mode + keyboard vis (with fading anims))
 
@@ -161,6 +162,7 @@ imageretention:
   enable: false
   alphadecaybase: 0.1
   alphadecayspeed: 10.0
+  phosphorknee: 4
 singlechannelosc:
   displaybuffersize: 8192
   displaydownsample: 8
@@ -409,23 +411,29 @@ filterinfo:
 shaders:
   enable: true
   modepresetslist:
-  - - 2
+  - - 7
+    - 2
     - 4
     - 5
     - 0
-  - - 3
+  - - 7
+    - 3
     - 6
     - 0
-  - - 3
+  - - 7
+    - 3
     - 6
     - 0
-  - - 3
+  - - 7
+    - 3
     - 6
     - 0
-  - - 3
+  - - 7
+    - 3
     - 6
     - 0
-  - - 3
+  - - 7
+    - 3
     - 6
     - 0
   presets:
@@ -551,6 +559,14 @@ shaders:
       arguments:
         MidPoint: 0.45
         Strength: 8.
+      timescale: 0
+    - name: chromaticabberation
+      arguments:
+        Strength: 0.001
+      timescale: 0
+  - - name: phosphor
+      arguments:
+        Strength: 1
       timescale: 0
     - name: chromaticabberation
       arguments:

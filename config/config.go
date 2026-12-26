@@ -185,6 +185,9 @@ type ImageRetentionConfig struct {
 	Enable          bool
 	AlphaDecayBase  float64
 	AlphaDecaySpeed float64
+	// PhosphorKnee makes bright pixels fade faster than faint ones: a short flash
+	// followed by a long dim tail. 0 gives a plain exponential decay.
+	PhosphorKnee float64
 }
 
 type MetronomeConfig struct {
@@ -460,7 +463,8 @@ var DefaultConfig = ConfigS{
 	ImageRetention: ImageRetentionConfig{
 		Enable:          true,
 		AlphaDecayBase:  0.0000001, // these two options are redundent at infinite FPS (but they should yield different results at low FPS)
-		AlphaDecaySpeed: 2.0,
+		AlphaDecaySpeed: 1.0,
+		PhosphorKnee:    4,
 	},
 	SingleChannelOsc: SingleChannelOscilloscopeConfig{
 		DisplayBufferSize:         8192,
@@ -728,7 +732,7 @@ var DefaultConfig = ConfigS{
 	Shaders: ShaderConfig{
 		Enable: true,
 		ModePresetsList: [][]int{
-			{2, 4, 5, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0}, {3, 6, 0},
+			{7, 2, 4, 5, 0}, {7, 3, 6, 0}, {7, 3, 6, 0}, {7, 3, 6, 0}, {7, 3, 6, 0}, {7, 3, 6, 0}, {7, 3, 6, 0},
 		},
 		Presets: [][]Shader{
 			{
@@ -894,6 +898,19 @@ var DefaultConfig = ConfigS{
 					Arguments: map[string]any{
 						"Strength": 8.,
 						"MidPoint": 0.45,
+					},
+				}, {
+					Name: "chromaticabberation",
+					Arguments: map[string]any{
+						"Strength": 0.001,
+					},
+				},
+			},
+			{
+				{
+					Name: "phosphor",
+					Arguments: map[string]any{
+						"Strength": 1.0,
 					},
 				}, {
 					Name: "chromaticabberation",

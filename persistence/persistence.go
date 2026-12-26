@@ -32,16 +32,18 @@ func Init(width, height int) {
 	next = ebiten.NewImage(width, height)
 }
 
-// Accumulate fades the history by decay (the fraction of brightness left after
-// the time since the previous call), adds the frame and returns the result.
-func Accumulate(current *ebiten.Image, decay float64) *ebiten.Image {
+// Accumulate fades the history, adds the frame and returns the result. decay is
+// the fraction of brightness that a faint pixel keeps over the time since the
+// previous call. A knee above 0 makes bright pixels fade faster than that, like
+// a phosphor that flashes and then lingers.
+func Accumulate(current *ebiten.Image, decay, knee float64) *ebiten.Image {
 	// Shifting the dither pattern every frame keeps it from being visible.
 	frame = (frame + 1) % 64
 	size := history.Bounds().Size()
 	op := &ebiten.DrawRectShaderOptions{Blend: ebiten.BlendCopy}
 	op.Images[0] = history
 	op.Images[1] = current
-	op.Uniforms = map[string]any{"Decay": float32(decay), "Seed": float32(frame)}
+	op.Uniforms = map[string]any{"Decay": float32(decay), "Knee": float32(max(knee, 0)), "Seed": float32(frame)}
 	next.DrawRectShader(size.X, size.Y, shader, op)
 	history, next = next, history
 	return history

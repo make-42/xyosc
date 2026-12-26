@@ -209,7 +209,11 @@ Fade older samples toward transparency. (true)
 Retain the previous frame with alpha decay (persistence / phosphor effect). (true)
 .TP
 .B ImageRetention.AlphaDecayBase / .AlphaDecaySpeed
-Control the decay rate. Lower base = faster fade. (0.0000001, 2.0)
+Control the decay rate. Lower base = faster fade. (0.0000001, 1.0)
+.TP
+.B ImageRetention.PhosphorKnee
+Make bright pixels fade faster than faint ones, giving a flash and a long dim
+tail. 0 is a plain exponential decay. (4)
 .SS Scale
 Controls axis lines, tick marks, and labels shown in XY and single-channel modes.
 .TP

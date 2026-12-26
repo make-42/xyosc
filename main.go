@@ -26,6 +26,7 @@ import (
 	"xyosc/bars"
 	"xyosc/batch"
 	"xyosc/beatdetect"
+	"xyosc/bloom"
 	"xyosc/chladni"
 	"xyosc/config"
 	"xyosc/filter"
@@ -674,7 +675,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 	if config.Config.ImageRetention.Enable {
 		decay := math.Pow(config.Config.ImageRetention.AlphaDecayBase, deltaTime*config.Config.ImageRetention.AlphaDecaySpeed)
-		history := persistence.Accumulate(screen, decay)
+		history := persistence.Accumulate(screen, decay, config.Config.ImageRetention.PhosphorKnee)
 		if config.Config.Colors.DisableBGTransparency {
 			screen.Fill(config.BGColor)
 			screen.DrawImage(history, nil)
@@ -690,6 +691,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		// BlendCopy overwrites the destination, so neither image needs clearing.
 		op.Blend = ebiten.BlendCopy
 		for _, shader := range shaders.ShaderRenderList {
+			if shader.Phosphor {
+				background := color.RGBA{}
+				if config.Config.Colors.DisableBGTransparency {
+					background = config.BGColor
+				}
+				bloom.Apply(screen, shader.Strength(), background)
+				continue
+			}
 			shaderWorkBuffer.DrawImage(screen, &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy})
 			op.Uniforms = shader.Arguments
 			op.Uniforms["Time"] = timeUniform * shader.TimeScale
