@@ -127,7 +127,6 @@ buffers:
   ringbuffersize: 2097152
   readbuffersize: 16384
   readbufferdelay: 32
-  xyoscilloscopereadbuffersize: 8192
   beatdetectreadbuffersize: 1048576
 windowfn:
   usekaiserinsteadofhann: true

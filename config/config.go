@@ -59,12 +59,11 @@ type AudioDeviceConfig struct {
 }
 
 type AudioBuffersConfig struct {
-	AudioCaptureBufferSize       uint32
-	RingBufferSize               uint32
-	ReadBufferSize               uint32
-	ReadBufferDelay              uint32
-	XYOscilloscopeReadBufferSize uint32
-	BeatDetectReadBufferSize     uint32
+	AudioCaptureBufferSize   uint32
+	RingBufferSize           uint32
+	ReadBufferSize           uint32
+	ReadBufferDelay          uint32
+	BeatDetectReadBufferSize uint32
 }
 
 type SmoothWaveConfig struct {
@@ -417,12 +416,11 @@ var DefaultConfig = ConfigS{
 		Gain:                         1.0,
 	},
 	Buffers: AudioBuffersConfig{
-		AudioCaptureBufferSize:       512, // Affects latency
-		RingBufferSize:               2097152,
-		ReadBufferSize:               16384,
-		ReadBufferDelay:              32,
-		XYOscilloscopeReadBufferSize: 2048,
-		BeatDetectReadBufferSize:     1048576,
+		AudioCaptureBufferSize:   512, // Affects latency
+		RingBufferSize:           2097152,
+		ReadBufferSize:           16384,
+		ReadBufferDelay:          32,
+		BeatDetectReadBufferSize: 1048576,
 	},
 	WindowFn: WindowFunctionConfig{
 		UseKaiserInsteadOfHann: true,

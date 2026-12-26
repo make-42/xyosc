@@ -28,7 +28,6 @@ import (
 	"xyosc/beatdetect"
 	"xyosc/chladni"
 	"xyosc/config"
-	"xyosc/fastsqrt"
 	"xyosc/filter"
 	"xyosc/fonts"
 	"xyosc/icons"
@@ -211,6 +210,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			AX = audio.SampleRingBufferUnsafe[(posStartRead)%config.Config.Buffers.RingBufferSize]
 			AY = audio.SampleRingBufferUnsafe[(posStartRead+1)%config.Config.Buffers.RingBufferSize]
 		}
+		beam := newBeam(numSamples)
 		S := float32(0)
 		for i := uint32(0); i < numSamples; i++ {
 			if config.FiltersApplied {
@@ -220,33 +220,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				BX = audio.SampleRingBufferUnsafe[(posStartRead+i*2+2)%config.Config.Buffers.RingBufferSize]
 				BY = audio.SampleRingBufferUnsafe[(posStartRead+i*2+3)%config.Config.Buffers.RingBufferSize]
 			}
-			fAX := float32(AX) * config.Config.Audio.Gain * float32(scale)
-			fAY := -float32(AY) * config.Config.Audio.Gain * float32(scale)
-			fBX := float32(BX) * config.Config.Audio.Gain * float32(scale)
-			fBY := -float32(BY) * config.Config.Audio.Gain * float32(scale)
-			if i >= numSamples-config.Config.Buffers.XYOscilloscopeReadBufferSize {
-				if config.Config.Line.InvSqrtOpacityControl.Enable || config.Config.Line.TimeDependentOpacityControl.Enable {
-					mult := 1.0
-					if config.Config.Line.InvSqrtOpacityControl.Enable {
-						invStrength := min(config.Config.Line.InvSqrtOpacityControl.LinSens*max(float64(fastsqrt.FastInvSqrt32((fBX-fAX)*(fBX-fAX)+(fBY-fAY)*(fBY-fAY))), config.Config.Line.InvSqrtOpacityControl.LinCutoffFrac)-config.Config.Line.InvSqrtOpacityControl.LinCutoffFrac, 1)
-						if config.Config.Line.InvSqrtOpacityControl.UseLogDecrement {
-							mult *= config.Config.Line.InvSqrtOpacityControl.LogOffset + math.Log(invStrength)/math.Log(config.Config.Line.InvSqrtOpacityControl.LogBase)
-						} else {
-							mult *= invStrength
-						}
-					}
-					if config.Config.Line.TimeDependentOpacityControl.Enable {
-						mult *= math.Pow(config.Config.Line.TimeDependentOpacityControl.Base, float64(numSamples-i-1))
-					}
-					colorAdjusted := color.RGBA{config.ThirdColor.R, config.ThirdColor.G, config.ThirdColor.B, uint8(float64(config.Config.Line.Opacity) * mult)}
-					if config.Config.Line.OpacityAlsoAffectsThickness {
-						batch.Line(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY*float32(mult), colorAdjusted)
-					} else {
-						batch.Line(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY, colorAdjusted)
-					}
-				} else {
-					batch.Line(screen, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY, config.Config.Line.ThicknessXY, config.ThirdColorAdj)
-				}
+			if i >= beam.first {
+				fAX := float32(AX) * config.Config.Audio.Gain * float32(scale)
+				fAY := -float32(AY) * config.Config.Audio.Gain * float32(scale)
+				fBX := float32(BX) * config.Config.Audio.Gain * float32(scale)
+				fBY := -float32(BY) * config.Config.Audio.Gain * float32(scale)
+				beam.segment(screen, i, float32(config.Config.Window.Width/2)+fAX, float32(config.Config.Window.Height/2)+fAY, float32(config.Config.Window.Width/2)+fBX, float32(config.Config.Window.Height/2)+fBY)
 			}
 			S += float32(AX)*float32(AX) + float32(AY)*float32(AY)
 			if config.Config.Particles.Enable {
