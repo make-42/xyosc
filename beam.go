@@ -54,19 +54,23 @@ func (b *beam) segment(dst *ebiten.Image, i uint32, x0, y0, x1, y1 float32) {
 		} else {
 			speed = strength
 		}
-		// Written so that NaN is rejected as well.
-		if !(speed > 0) {
-			return
+		// Written so that NaN ends up at the minimum as well.
+		if !(speed > cfg.MinFactor) {
+			speed = cfg.MinFactor
 		}
 		speed = min(speed, 1)
 	}
 
-	width := config.Config.Line.ThicknessXY
+	// Speed dims the segment once: through its width, a line thinner than a pixel
+	// being fainter, or else through its colour.
+	width, f := config.Config.Line.ThicknessXY, age
 	if config.Config.Line.OpacityAlsoAffectsThickness {
 		width *= float32(speed)
+	} else {
+		f *= speed
 	}
 	// The colour is premultiplied, so all four channels fade together.
-	c, f := config.ThirdColorAdj, speed*age
+	c := config.ThirdColorAdj
 	faded := color.RGBA{uint8(float64(c.R) * f), uint8(float64(c.G) * f), uint8(float64(c.B) * f), uint8(float64(c.A) * f)}
 	if faded.A == 0 {
 		return

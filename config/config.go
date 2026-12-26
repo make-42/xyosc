@@ -114,6 +114,9 @@ type InvSqrtOpacityControlConfig struct {
 	UseLogDecrement bool
 	LogBase         float64
 	LogOffset       float64
+	// MinFactor is the least a fast segment is scaled down to, so that it stays
+	// visible.
+	MinFactor float64
 }
 
 type TimeDependentOpacityControlConfig struct {
@@ -441,6 +444,7 @@ var DefaultConfig = ConfigS{
 			UseLogDecrement: true,
 			LogBase:         200.0,
 			LogOffset:       0.99,
+			MinFactor:       0.2,
 		},
 		TimeDependentOpacityControl: TimeDependentOpacityControlConfig{
 			Enable: true,

@@ -144,6 +144,7 @@ line:
     uselogdecrement: true
     logbase: 10
     logoffset: 1
+    minfactor: 0.2
   timedependentopacitycontrol:
     enable: true
     base: 0.9997
