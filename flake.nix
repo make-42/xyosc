@@ -38,7 +38,7 @@
           [
             glfw
           ]
-          ++ lib.optionals stdenv.isLinux [
+          ++ lib.optionals stdenv.hostPlatform.isLinux [
             libx11
             libxrandr
             libxcursor
@@ -62,7 +62,7 @@
         };
 
         postInstall = ''
-          ${pkgs.lib.optionalString pkgs.stdenv.isLinux ''
+          ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             wrapProgram "$out/bin/xyosc" \
               --prefix LD_LIBRARY_PATH : ${
               pkgs.lib.makeLibraryPath [
